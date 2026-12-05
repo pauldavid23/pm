@@ -4,7 +4,7 @@ SQLite via Python's stdlib `sqlite3`, no ORM. Schema: `docs/schema.json`.
 
 ## Storage
 
-- File: `/app/data/app.db` inside the container, on the `data` Docker volume, so it survives restarts and rebuilds. Overridable with `DB_PATH` (tests use a temp file).
+- File: `/app/data/app.db` inside the container, on the `data` Docker volume, so it survives restarts and rebuilds. Set by `DB_PATH` in `app/db.py`; tests point it at a temp file.
 - On startup the app opens the file (SQLite creates it if missing), enables `PRAGMA foreign_keys = ON`, and runs `CREATE TABLE IF NOT EXISTS` for every table.
 - Resetting all data: `docker compose down -v` (removes the volume).
 

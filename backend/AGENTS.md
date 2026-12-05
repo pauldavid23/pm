@@ -4,8 +4,11 @@ FastAPI app (Python 3.14, managed with uv) that serves the API under `/api` and 
 
 - `app/main.py` - FastAPI app; `GET /api/health`; includes routers; mounts `static/` at `/`.
 - `app/auth.py` - hardcoded `user`/`password` sign in. `POST /api/login` sets an HTTP-only `session` cookie, `POST /api/logout`, `GET /api/me`. Sessions live in memory. Use the `CurrentUser` dependency to protect routes.
+- `app/models.py` - Pydantic `Board` / `Column` / `Card` matching the frontend `BoardData` shape; validates that every card is in exactly one column.
+- `app/db.py` - SQLite (stdlib `sqlite3`): schema, `init_db` (run at startup), `get_board` (creates the default board on first use), `save_board` (full replace in one transaction; columns are fixed). See `docs/DATABASE.md`.
+- `app/board.py` - `GET /api/board`, `PUT /api/board` (signed-in only; invalid boards return 422).
 - `static/` - the built frontend, copied in by the Docker build (not in git).
-- `tests/` - pytest tests using FastAPI `TestClient`.
+- `tests/` - pytest tests using FastAPI `TestClient`. `conftest.py` gives every test its own temp database and a signed-in `client` fixture.
 
 The container is built from the root `Dockerfile` and run with `compose.yaml` (port 8000, `.env` loaded, `data` volume at `/app/data`).
 

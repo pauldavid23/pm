@@ -7,3 +7,4 @@
 frontend/.next
 frontend/out
 frontend/test-results
+backend/data

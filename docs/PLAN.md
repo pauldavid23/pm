@@ -76,10 +76,10 @@ Success: user approves the schema.
 
 ## Part 6: Backend
 
-- [ ] `app/db.py`: connect, create tables if not exist, seed user `user` and a default board (same content as current `initialData`)
-- [ ] `GET /api/board`: returns `BoardData` for the signed-in user
-- [ ] `PUT /api/board`: validates with Pydantic and replaces the user's columns and cards
-- [ ] Both routes require a session (401 otherwise)
+- [x] `app/db.py`: connect, create tables if not exist, seed user `user` and a default board (same content as current `initialData`)
+- [x] `GET /api/board`: returns `BoardData` for the signed-in user
+- [x] `PUT /api/board`: validates with Pydantic and replaces the user's columns and cards
+- [x] Both routes require a session (401 otherwise)
 
 Tests (pytest, temp DB per test):
 - DB file and tables are created when missing
