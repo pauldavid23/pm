@@ -92,10 +92,10 @@ Success: all backend tests pass in Docker.
 
 ## Part 7: Frontend + Backend
 
-- [ ] `src/lib/api.ts`: `getBoard`, `saveBoard`
-- [ ] Board loads from `GET /api/board`; every change (move, rename, add, edit, delete) is saved with `PUT /api/board`
-- [ ] Remove reliance on `initialData` in the board component (kept only for tests if useful)
-- [ ] Simple loading state
+- [x] `src/lib/api.ts`: `getBoard`, `saveBoard`
+- [x] Board loads from `GET /api/board`; every change (move, rename, add, edit, delete) is saved with `PUT /api/board`
+- [x] Remove reliance on `initialData` in the board component (kept only for tests if useful)
+- [x] Simple loading state
 
 Tests:
 - Vitest: board renders data from mocked API; each action calls `saveBoard` with the expected board

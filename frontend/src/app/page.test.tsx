@@ -1,40 +1,12 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import Home from "@/app/page";
+import { installFakeApi } from "@/test/fakeApi";
 
-const json = (status: number, body: unknown) =>
-  new Response(JSON.stringify(body), {
-    status,
-    headers: { "Content-Type": "application/json" },
-  });
-
-// Minimal fake of the backend auth API
-let signedIn: boolean;
+let api: ReturnType<typeof installFakeApi>;
 
 beforeEach(() => {
-  signedIn = false;
-  vi.stubGlobal(
-    "fetch",
-    vi.fn(async (url: string, init?: RequestInit) => {
-      if (url === "/api/me") {
-        return signedIn ? json(200, { username: "user" }) : json(401, {});
-      }
-      if (url === "/api/login") {
-        const { username, password } = JSON.parse(init!.body as string);
-        signedIn = username === "user" && password === "password";
-        return signedIn ? json(200, { username }) : json(401, {});
-      }
-      if (url === "/api/logout") {
-        signedIn = false;
-        return json(200, { ok: true });
-      }
-      throw new Error(`Unexpected fetch: ${url}`);
-    })
-  );
-});
-
-afterEach(() => {
-  vi.unstubAllGlobals();
+  api = installFakeApi();
 });
 
 const signIn = async (username: string, password: string) => {
@@ -51,7 +23,7 @@ describe("Home", () => {
   });
 
   it("shows the board when already signed in", async () => {
-    signedIn = true;
+    api.signedIn = true;
     render(<Home />);
     expect(await screen.findAllByTestId(/column-/)).toHaveLength(5);
     expect(screen.queryByRole("button", { name: "Sign in" })).not.toBeInTheDocument();
