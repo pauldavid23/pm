@@ -52,10 +52,10 @@ Success: `http://localhost:8000/` shows the working demo Kanban served by FastAP
 
 ## Part 4: Fake user sign in
 
-- [ ] Backend: `POST /api/login`, `POST /api/logout`, `GET /api/me`, in-memory sessions, HTTP-only cookie
-- [ ] Frontend: on load call `/api/me`; show a login form if not signed in, the board if signed in
-- [ ] Log out button in the board header
-- [ ] Error message on bad credentials
+- [x] Backend: `POST /api/login`, `POST /api/logout`, `GET /api/me`, in-memory sessions, HTTP-only cookie
+- [x] Frontend: on load call `/api/me`; show a login form if not signed in, the board if signed in
+- [x] Log out button in the board header
+- [x] Error message on bad credentials
 
 Tests:
 - pytest: login success sets cookie; bad credentials return 401; `/api/me` 401 without cookie, 200 with; logout clears session
