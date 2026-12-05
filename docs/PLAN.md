@@ -66,9 +66,9 @@ Success: board is only visible after logging in with `user` / `password`; logout
 
 ## Part 5: Database modeling
 
-- [ ] Propose schema in `docs/schema.json` (tables, columns, types, keys)
-- [ ] Document approach in `docs/DATABASE.md`: SQLite file location, created on startup if missing, how the board is seeded for a new user, how `PUT /api/board` replaces rows in a transaction
-- [ ] User sign-off
+- [x] Propose schema in `docs/schema.json` (tables, columns, types, keys)
+- [x] Document approach in `docs/DATABASE.md`: SQLite file location, created on startup if missing, how the board is seeded for a new user, how `PUT /api/board` replaces rows in a transaction
+- [x] User sign-off
 
 Draft schema: `users(id, username UNIQUE)`, `boards(id, user_id UNIQUE FK)`, `columns(id, board_id FK, title, position)`, `cards(id, column_id FK, title, details, position)`. One board per user enforced by the unique `user_id`; supports multiple users.
 

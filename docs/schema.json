@@ -1,0 +1,44 @@
+{
+  "database": "sqlite",
+  "file": "/app/data/app.db",
+  "tables": {
+    "users": {
+      "columns": {
+        "id": "INTEGER PRIMARY KEY",
+        "username": "TEXT NOT NULL UNIQUE"
+      }
+    },
+    "boards": {
+      "columns": {
+        "id": "INTEGER PRIMARY KEY",
+        "user_id": "INTEGER NOT NULL UNIQUE REFERENCES users(id) ON DELETE CASCADE"
+      },
+      "notes": "UNIQUE user_id enforces one board per user for the MVP"
+    },
+    "board_columns": {
+      "columns": {
+        "board_id": "INTEGER NOT NULL REFERENCES boards(id) ON DELETE CASCADE",
+        "id": "TEXT NOT NULL",
+        "title": "TEXT NOT NULL",
+        "position": "INTEGER NOT NULL"
+      },
+      "primary_key": ["board_id", "id"],
+      "notes": "id is the frontend column id, e.g. col-backlog; unique per board"
+    },
+    "cards": {
+      "columns": {
+        "board_id": "INTEGER NOT NULL",
+        "id": "TEXT NOT NULL",
+        "column_id": "TEXT NOT NULL",
+        "title": "TEXT NOT NULL",
+        "details": "TEXT NOT NULL",
+        "position": "INTEGER NOT NULL"
+      },
+      "primary_key": ["board_id", "id"],
+      "foreign_keys": [
+        "(board_id, column_id) REFERENCES board_columns(board_id, id) ON DELETE CASCADE"
+      ],
+      "notes": "id is the frontend card id, e.g. card-1; position is the order within the column"
+    }
+  }
+}
