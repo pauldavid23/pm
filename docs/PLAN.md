@@ -10,7 +10,7 @@ Checklists are ticked by the agent as work completes. Each part ends with its te
 - Python: FastAPI, stdlib `sqlite3` (no ORM), `openai` SDK pointed at OpenRouter, pytest. Backend tests run inside Docker (no local Python needed).
 - Auth: `POST /api/login` checks hardcoded `user`/`password` and sets an HTTP-only session cookie; sessions held in memory (a restart logs users out; fine for MVP). `POST /api/logout`, `GET /api/me`.
 - Board API: `GET /api/board` returns the existing `BoardData` shape; `PUT /api/board` replaces the whole board in one transaction. The same full-board replacement is used for AI updates. This keeps frontend and AI logic simple.
-- AI: Structured Outputs response `{ "message": string, "board": BoardData | null }`.
+- AI: Structured Outputs response `{ message, actions }`, where actions are card create/update/move/delete. The backend applies them and returns `{ message, board | null }` to the frontend. (Changed in Part 9 from a full-board response: the model sometimes copied a card instead of moving it, 7 of 20 runs; with actions, 20 of 20 were correct.)
 
 ## Part 1: Plan
 
@@ -115,14 +115,14 @@ Success: a real round trip to OpenRouter succeeds from inside the container.
 
 ## Part 9: AI with board context and Structured Outputs
 
-- [ ] `POST /api/chat` with `{ message, history }`; the backend loads the user's board and sends system prompt + board JSON + history + message
-- [ ] Response schema (Pydantic, passed as `response_format` JSON schema): `{ message: str, board: BoardData | null }`
-- [ ] If `board` is returned, validate and save it, then return `{ message, board }` to the frontend
-- [ ] Conversation history kept on the frontend and sent with each request (no DB storage for MVP)
+- [x] `POST /api/chat` with `{ message, history }`; the backend loads the user's board and sends system prompt + board JSON + history + message
+- [x] Response schema (Pydantic, passed as `response_format`): `{ message: str, actions: CardAction[] }` (create/update/move/delete)
+- [x] If there are actions, apply them all or none, save, and return `{ message, board }` to the frontend; invalid actions are not saved and a note is added to the message
+- [x] Conversation history kept on the frontend and sent with each request (no DB storage for MVP)
 
 Tests:
-- pytest unit (AI client mocked): message-only response leaves board unchanged; response with board saves it; invalid board from AI is rejected without saving
-- pytest integration (real AI): "Add a card called X to Backlog" results in a saved board containing X in Backlog; "Move X to Done" moves it
+- pytest unit (AI client mocked): each action type; invalid actions rejected without saving; message-only response leaves board unchanged; board, history and message are sent to the AI
+- pytest integration (real AI): add a card then move it with history; several changes in one request; a question leaves the board unchanged
 
 Success: the AI reliably answers and can create, edit and move one or more cards.
 

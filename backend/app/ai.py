@@ -1,6 +1,7 @@
 import os
 
 from openai import OpenAI
+from pydantic import BaseModel
 
 MODEL = "openai/gpt-oss-120b"
 
@@ -18,3 +19,14 @@ def ask(prompt: str) -> str:
         messages=[{"role": "user", "content": prompt}],
     )
     return response.choices[0].message.content
+
+
+def structured[T: BaseModel](messages: list[dict], response_format: type[T]) -> T:
+    response = get_client().chat.completions.parse(
+        model=MODEL,
+        messages=messages,
+        response_format=response_format,
+        # only route to OpenRouter providers that support structured outputs
+        extra_body={"provider": {"require_parameters": True}},
+    )
+    return response.choices[0].message.parsed
