@@ -4,6 +4,7 @@ version = "0.1.0"
 requires-python = ">=3.14"
 dependencies = [
     "fastapi",
+    "openai",
     "uvicorn[standard]",
 ]
 
@@ -12,3 +13,6 @@ dev = [
     "httpx2",
     "pytest",
 ]
+
+[tool.pytest.ini_options]
+markers = ["integration: calls the real OpenRouter API (needs OPENROUTER_API_KEY); deselect with -m 'not integration'"]

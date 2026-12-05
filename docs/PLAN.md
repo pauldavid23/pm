@@ -105,8 +105,8 @@ Success: the Kanban is persistent across reloads and container restarts.
 
 ## Part 8: AI connectivity
 
-- [ ] `app/ai.py`: OpenAI client with `base_url=https://openrouter.ai/api/v1`, key from `OPENROUTER_API_KEY`, model `openai/gpt-oss-120b`
-- [ ] Temporary `POST /api/ai/test` (or a pytest-only check) that asks "What is 2+2?"
+- [x] `app/ai.py`: OpenAI client with `base_url=https://openrouter.ai/api/v1`, key from `OPENROUTER_API_KEY`, model `openai/gpt-oss-120b`
+- [x] Pytest-only check (no endpoint needed) that asks "What is 2+2?"
 
 Tests:
 - pytest (marked as integration, needs the key): response contains "4"
