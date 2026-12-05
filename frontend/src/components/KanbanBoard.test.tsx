@@ -43,4 +43,49 @@ describe("KanbanBoard", () => {
 
     expect(within(column).queryByText("New card")).not.toBeInTheDocument();
   });
+
+  it("edits a card", async () => {
+    render(<KanbanBoard />);
+    await userEvent.click(
+      screen.getByRole("button", { name: "Edit Align roadmap themes" })
+    );
+    const titleInput = screen.getByLabelText("Edit title");
+    const detailsInput = screen.getByLabelText("Edit details");
+    await userEvent.clear(titleInput);
+    await userEvent.type(titleInput, "Updated title");
+    await userEvent.clear(detailsInput);
+    await userEvent.type(detailsInput, "Updated details");
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    const card = screen.getByTestId("card-card-1");
+    expect(within(card).getByText("Updated title")).toBeInTheDocument();
+    expect(within(card).getByText("Updated details")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Edit title")).not.toBeInTheDocument();
+  });
+
+  it("cancels a card edit without changes", async () => {
+    render(<KanbanBoard />);
+    await userEvent.click(
+      screen.getByRole("button", { name: "Edit Align roadmap themes" })
+    );
+    const titleInput = screen.getByLabelText("Edit title");
+    await userEvent.clear(titleInput);
+    await userEvent.type(titleInput, "Discarded");
+    await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+
+    const card = screen.getByTestId("card-card-1");
+    expect(within(card).getByText("Align roadmap themes")).toBeInTheDocument();
+    expect(screen.queryByText("Discarded")).not.toBeInTheDocument();
+  });
+
+  it("does not save a card with an empty title", async () => {
+    render(<KanbanBoard />);
+    await userEvent.click(
+      screen.getByRole("button", { name: "Edit Align roadmap themes" })
+    );
+    await userEvent.clear(screen.getByLabelText("Edit title"));
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(screen.getByLabelText("Edit title")).toBeInTheDocument();
+  });
 });

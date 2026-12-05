@@ -37,11 +37,11 @@ Success: one command starts the container; hello-world page and API call both wo
 
 ## Part 3: Add in Frontend
 
-- [ ] Set `output: "export"` in `next.config.ts`; confirm static build works (fonts, client components)
-- [ ] Dockerfile Node stage builds the frontend; Python stage copies `out/` and serves it at `/`
-- [ ] Remove the placeholder static page
-- [ ] Add card editing (title and details) to close the requirements gap
-- [ ] Point Playwright at the container (`baseURL` http://localhost:8000) with an option to keep using `next dev`
+- [x] Set `output: "export"` in `next.config.ts`; confirm static build works (fonts, client components)
+- [x] Dockerfile Node stage builds the frontend; Python stage copies `out/` and serves it at `/`
+- [x] Remove the placeholder static page
+- [x] Add card editing (title and details) to close the requirements gap
+- [x] Point Playwright at the container (`baseURL` http://localhost:8000, override with `BASE_URL`); the `next dev` web server was dropped since later parts need the backend
 
 Tests:
 - Vitest: existing tests pass; new tests for card edit
