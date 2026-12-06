@@ -143,6 +143,7 @@ describe("KanbanBoard", () => {
     board.columns[4].cardIds.push("card-1");
     api.chatReply = { message: "Moved and renamed.", board };
 
+    await userEvent.click(screen.getByRole("button", { name: "AI Assistant" }));
     await userEvent.type(screen.getByLabelText("Message"), "Do it");
     await userEvent.click(screen.getByRole("button", { name: "Send" }));
 

@@ -1,9 +1,29 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { initialData } from "../src/lib/kanban";
 import { signInToBoard } from "./helpers";
 
 test.beforeEach(async ({ page }) => {
   await signInToBoard(page);
+});
+
+const openAssistant = async (page: Page) => {
+  await page.getByRole("button", { name: "AI Assistant" }).click();
+  const widget = page.getByRole("complementary", { name: "AI assistant" });
+  await expect(widget).toBeVisible();
+  return widget;
+};
+
+test("opening the assistant floats over the board without moving the cards", async ({ page }) => {
+  const done = page.getByTestId("column-col-done");
+  const before = await done.boundingBox();
+  const widget = await openAssistant(page);
+
+  expect(await done.boundingBox()).toEqual(before);
+  const box = (await widget.boundingBox())!;
+  const viewport = page.viewportSize()!;
+  expect(box.y).toBeGreaterThan(viewport.height * 0.2);
+  expect(viewport.height - (box.y + box.height)).toBeLessThan(40);
+  expect(viewport.width - (box.x + box.width)).toBeLessThan(40);
 });
 
 test("chat reply with a board update refreshes the board (mocked AI)", async ({ page }) => {
@@ -16,7 +36,7 @@ test("chat reply with a board update refreshes the board (mocked AI)", async ({ 
     await route.fulfill({ json: { message: "Added a card to Review.", board } });
   });
 
-  const sidebar = page.getByRole("complementary", { name: "AI assistant" });
+  const sidebar = await openAssistant(page);
   await sidebar.getByLabel("Message").fill("Add a card to Review");
   await sidebar.getByRole("button", { name: "Send" }).click();
 
@@ -25,16 +45,16 @@ test("chat reply with a board update refreshes the board (mocked AI)", async ({ 
   expect(request).toEqual({ message: "Add a card to Review", history: [] });
 });
 
-test("sidebar can be hidden and reopened", async ({ page }) => {
-  const sidebar = page.getByRole("complementary", { name: "AI assistant" });
-  await sidebar.getByRole("button", { name: "Hide" }).click();
-  await expect(sidebar).toHaveCount(0);
-  await page.getByRole("button", { name: "AI Assistant" }).click();
-  await expect(page.getByRole("complementary", { name: "AI assistant" })).toBeVisible();
+test("assistant starts closed and can be hidden again", async ({ page }) => {
+  const widget = page.getByRole("complementary", { name: "AI assistant" });
+  await expect(widget).toHaveCount(0);
+  await openAssistant(page);
+  await widget.getByRole("button", { name: "Hide" }).click();
+  await expect(widget).toHaveCount(0);
 });
 
 test("real AI creates a card that persists", async ({ page }) => {
-  const sidebar = page.getByRole("complementary", { name: "AI assistant" });
+  const sidebar = await openAssistant(page);
   await sidebar
     .getByLabel("Message")
     .fill("Add a card titled 'E2E AI card' to the Review column.");

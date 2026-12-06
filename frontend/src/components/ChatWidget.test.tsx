@@ -1,13 +1,17 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { ChatSidebar } from "@/components/ChatSidebar";
+import { ChatWidget } from "@/components/ChatWidget";
 import { initialData } from "@/lib/kanban";
 import { installFakeApi } from "@/test/fakeApi";
 
-const renderSidebar = () => {
+const openAssistant = () =>
+  userEvent.click(screen.getByRole("button", { name: "AI Assistant" }));
+
+const renderWidget = async () => {
   const api = installFakeApi({ signedIn: true });
   const onBoardUpdate = vi.fn();
-  render(<ChatSidebar onBoardUpdate={onBoardUpdate} />);
+  render(<ChatWidget onBoardUpdate={onBoardUpdate} />);
+  await openAssistant();
   return { api, onBoardUpdate };
 };
 
@@ -16,9 +20,9 @@ const sendMessage = async (text: string) => {
   await userEvent.click(screen.getByRole("button", { name: "Send" }));
 };
 
-describe("ChatSidebar", () => {
+describe("ChatWidget", () => {
   it("sends a message and shows the reply", async () => {
-    const { api } = renderSidebar();
+    const { api } = await renderWidget();
     api.chatReply = { message: "You have 8 cards.", board: null };
     await sendMessage("How many cards?");
 
@@ -31,7 +35,7 @@ describe("ChatSidebar", () => {
   });
 
   it("sends the conversation history with follow-up messages", async () => {
-    const { api } = renderSidebar();
+    const { api } = await renderWidget();
     api.chatReply = { message: "First answer", board: null };
     await sendMessage("First question");
     await screen.findByText("First answer");
@@ -50,7 +54,7 @@ describe("ChatSidebar", () => {
   });
 
   it("sends with Enter and adds a new line with Shift+Enter", async () => {
-    const { api } = renderSidebar();
+    const { api } = await renderWidget();
     const input = screen.getByLabelText("Message");
     await userEvent.type(input, "line one{Shift>}{Enter}{/Shift}line two");
     expect(input).toHaveValue("line one\nline two");
@@ -61,14 +65,14 @@ describe("ChatSidebar", () => {
   });
 
   it("does not send an empty message", async () => {
-    const { api } = renderSidebar();
+    const { api } = await renderWidget();
     expect(screen.getByRole("button", { name: "Send" })).toBeDisabled();
     await userEvent.type(screen.getByLabelText("Message"), "   {Enter}");
     expect(api.chatRequests).toHaveLength(0);
   });
 
   it("shows a thinking indicator and blocks sending while waiting", async () => {
-    const { api } = renderSidebar();
+    const { api } = await renderWidget();
     let release = () => {};
     api.chatGate = new Promise<void>((resolve) => (release = resolve));
     await sendMessage("Slow question");
@@ -84,7 +88,7 @@ describe("ChatSidebar", () => {
   });
 
   it("passes an updated board to onBoardUpdate", async () => {
-    const { api, onBoardUpdate } = renderSidebar();
+    const { api, onBoardUpdate } = await renderWidget();
     const board = structuredClone(initialData);
     board.cards["card-1"].title = "Changed by AI";
     api.chatReply = { message: "Updated.", board };
@@ -95,14 +99,14 @@ describe("ChatSidebar", () => {
   });
 
   it("does not call onBoardUpdate for a message-only reply", async () => {
-    const { onBoardUpdate } = renderSidebar();
+    const { onBoardUpdate } = await renderWidget();
     await sendMessage("Hi");
     await screen.findByText("Hello!");
     expect(onBoardUpdate).not.toHaveBeenCalled();
   });
 
   it("shows an error when the request fails", async () => {
-    const { api } = renderSidebar();
+    const { api } = await renderWidget();
     api.chatStatus = 500;
     await sendMessage("Hi");
     expect(
@@ -112,7 +116,7 @@ describe("ChatSidebar", () => {
   });
 
   it("sends a suggestion when clicked", async () => {
-    const { api } = renderSidebar();
+    const { api } = await renderWidget();
     await userEvent.click(
       screen.getByRole("button", { name: "What is in progress right now?" })
     );
@@ -122,11 +126,23 @@ describe("ChatSidebar", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("can be hidden and shown again", async () => {
-    renderSidebar();
+  it("starts closed and opens from the AI Assistant button", async () => {
+    installFakeApi({ signedIn: true });
+    render(<ChatWidget onBoardUpdate={vi.fn()} />);
+    expect(screen.queryByLabelText("Message")).not.toBeInTheDocument();
+    await openAssistant();
+    expect(screen.getByLabelText("Message")).toBeInTheDocument();
+  });
+
+  it("keeps the conversation when hidden and reopened", async () => {
+    await renderWidget();
+    await sendMessage("Hi");
+    await screen.findByText("Hello!");
+
     await userEvent.click(screen.getByRole("button", { name: "Hide" }));
     expect(screen.queryByLabelText("Message")).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "AI Assistant" }));
-    expect(screen.getByLabelText("Message")).toBeInTheDocument();
+    await openAssistant();
+    expect(screen.getByTestId("chat-user")).toHaveTextContent("Hi");
+    expect(screen.getByTestId("chat-assistant")).toHaveTextContent("Hello!");
   });
 });

@@ -11,12 +11,12 @@ const SUGGESTIONS = [
   "Move everything in Review to Done",
 ];
 
-type ChatSidebarProps = {
+type ChatWidgetProps = {
   onBoardUpdate: (board: BoardData) => void;
 };
 
-export const ChatSidebar = ({ onBoardUpdate }: ChatSidebarProps) => {
-  const [isOpen, setIsOpen] = useState(true);
+export const ChatWidget = ({ onBoardUpdate }: ChatWidgetProps) => {
+  const [isOpen, setIsOpen] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState("");
   const [isSending, setIsSending] = useState(false);
@@ -70,7 +70,7 @@ export const ChatSidebar = ({ onBoardUpdate }: ChatSidebarProps) => {
       <button
         type="button"
         onClick={() => setIsOpen(true)}
-        className="fixed bottom-6 right-6 z-10 flex items-center gap-2 rounded-full bg-[var(--secondary-purple)] px-5 py-3 text-xs font-semibold uppercase tracking-wide text-white shadow-[var(--shadow)] transition hover:brightness-110"
+        className="fixed bottom-6 right-6 z-30 flex items-center gap-2 rounded-full bg-[var(--secondary-purple)] px-5 py-3 text-xs font-semibold uppercase tracking-wide text-white shadow-[var(--shadow)] transition hover:brightness-110"
       >
         <span className="h-2 w-2 rounded-full bg-[var(--accent-yellow)]" />
         AI Assistant
@@ -81,15 +81,15 @@ export const ChatSidebar = ({ onBoardUpdate }: ChatSidebarProps) => {
   return (
     <aside
       aria-label="AI assistant"
-      className="sticky top-0 flex h-screen w-[380px] shrink-0 flex-col border-l border-[var(--stroke)] bg-white/90 backdrop-blur"
+      className="fixed bottom-6 right-6 z-30 flex h-[min(520px,75vh)] w-[380px] max-w-[calc(100vw-3rem)] flex-col overflow-hidden rounded-3xl border border-[var(--stroke)] bg-white shadow-[0_24px_60px_rgba(3,33,71,0.25)]"
     >
-      <header className="flex items-start justify-between gap-4 border-b border-[var(--stroke)] px-6 py-6">
+      <header className="flex items-start justify-between gap-4 border-b border-[var(--stroke)] px-5 py-4">
         <div>
           <div className="h-1 w-10 rounded-full bg-[var(--accent-yellow)]" />
-          <h2 className="mt-3 font-display text-xl font-semibold text-[var(--navy-dark)]">
+          <h2 className="mt-2 font-display text-lg font-semibold text-[var(--navy-dark)]">
             AI Assistant
           </h2>
-          <p className="mt-1 text-sm text-[var(--gray-text)]">
+          <p className="mt-1 text-xs text-[var(--gray-text)]">
             Ask about your board or tell me what to change.
           </p>
         </div>
@@ -106,7 +106,7 @@ export const ChatSidebar = ({ onBoardUpdate }: ChatSidebarProps) => {
         ref={listRef}
         role="log"
         aria-live="polite"
-        className="flex flex-1 flex-col gap-3 overflow-y-auto px-6 py-6"
+        className="flex flex-1 flex-col gap-3 overflow-y-auto px-5 py-4"
       >
         {messages.length === 0 && (
           <div className="space-y-2">
@@ -147,14 +147,14 @@ export const ChatSidebar = ({ onBoardUpdate }: ChatSidebarProps) => {
         {error && <p className="text-sm font-medium text-red-600">{error}</p>}
       </div>
 
-      <form onSubmit={handleSubmit} className="border-t border-[var(--stroke)] px-6 py-5">
+      <form onSubmit={handleSubmit} className="border-t border-[var(--stroke)] px-5 py-4">
         <textarea
           value={input}
           onChange={(event) => setInput(event.target.value)}
           onKeyDown={handleKeyDown}
           aria-label="Message"
           placeholder="Message the assistant..."
-          rows={3}
+          rows={2}
           className="w-full resize-none rounded-xl border border-[var(--stroke)] bg-white px-3 py-2 text-sm text-[var(--navy-dark)] outline-none transition focus:border-[var(--primary-blue)]"
         />
         <div className="mt-3 flex items-center justify-between">

@@ -139,3 +139,5 @@ Tests:
 - Playwright manual check with real AI: ask it to add and move cards and see the board update
 
 Success: the user can chat with the AI in a sidebar and see board changes appear without reloading.
+
+Follow-up: the sidebar became a floating chat window (`ChatWidget`) that opens over the board instead of taking width from it.
