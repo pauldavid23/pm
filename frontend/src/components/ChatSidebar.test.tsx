@@ -1,0 +1,132 @@
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { ChatSidebar } from "@/components/ChatSidebar";
+import { initialData } from "@/lib/kanban";
+import { installFakeApi } from "@/test/fakeApi";
+
+const renderSidebar = () => {
+  const api = installFakeApi({ signedIn: true });
+  const onBoardUpdate = vi.fn();
+  render(<ChatSidebar onBoardUpdate={onBoardUpdate} />);
+  return { api, onBoardUpdate };
+};
+
+const sendMessage = async (text: string) => {
+  await userEvent.type(screen.getByLabelText("Message"), text);
+  await userEvent.click(screen.getByRole("button", { name: "Send" }));
+};
+
+describe("ChatSidebar", () => {
+  it("sends a message and shows the reply", async () => {
+    const { api } = renderSidebar();
+    api.chatReply = { message: "You have 8 cards.", board: null };
+    await sendMessage("How many cards?");
+
+    expect(screen.getByTestId("chat-user")).toHaveTextContent("How many cards?");
+    expect(await screen.findByTestId("chat-assistant")).toHaveTextContent(
+      "You have 8 cards."
+    );
+    expect(screen.getByLabelText("Message")).toHaveValue("");
+    expect(api.chatRequests).toEqual([{ message: "How many cards?", history: [] }]);
+  });
+
+  it("sends the conversation history with follow-up messages", async () => {
+    const { api } = renderSidebar();
+    api.chatReply = { message: "First answer", board: null };
+    await sendMessage("First question");
+    await screen.findByText("First answer");
+
+    api.chatReply = { message: "Second answer", board: null };
+    await sendMessage("Second question");
+    await screen.findByText("Second answer");
+
+    expect(api.chatRequests[1]).toEqual({
+      message: "Second question",
+      history: [
+        { role: "user", content: "First question" },
+        { role: "assistant", content: "First answer" },
+      ],
+    });
+  });
+
+  it("sends with Enter and adds a new line with Shift+Enter", async () => {
+    const { api } = renderSidebar();
+    const input = screen.getByLabelText("Message");
+    await userEvent.type(input, "line one{Shift>}{Enter}{/Shift}line two");
+    expect(input).toHaveValue("line one\nline two");
+    expect(api.chatRequests).toHaveLength(0);
+
+    await userEvent.type(input, "{Enter}");
+    expect(api.chatRequests[0].message).toBe("line one\nline two");
+  });
+
+  it("does not send an empty message", async () => {
+    const { api } = renderSidebar();
+    expect(screen.getByRole("button", { name: "Send" })).toBeDisabled();
+    await userEvent.type(screen.getByLabelText("Message"), "   {Enter}");
+    expect(api.chatRequests).toHaveLength(0);
+  });
+
+  it("shows a thinking indicator and blocks sending while waiting", async () => {
+    const { api } = renderSidebar();
+    let release = () => {};
+    api.chatGate = new Promise<void>((resolve) => (release = resolve));
+    await sendMessage("Slow question");
+
+    expect(screen.getByText("Thinking...")).toBeInTheDocument();
+    await userEvent.type(screen.getByLabelText("Message"), "Another");
+    expect(screen.getByRole("button", { name: "Send" })).toBeDisabled();
+
+    release();
+    expect(await screen.findByTestId("chat-assistant")).toBeInTheDocument();
+    expect(screen.queryByText("Thinking...")).not.toBeInTheDocument();
+    expect(api.chatRequests).toHaveLength(1);
+  });
+
+  it("passes an updated board to onBoardUpdate", async () => {
+    const { api, onBoardUpdate } = renderSidebar();
+    const board = structuredClone(initialData);
+    board.cards["card-1"].title = "Changed by AI";
+    api.chatReply = { message: "Updated.", board };
+    await sendMessage("Rename card 1");
+
+    await screen.findByText("Updated.");
+    expect(onBoardUpdate).toHaveBeenCalledWith(board);
+  });
+
+  it("does not call onBoardUpdate for a message-only reply", async () => {
+    const { onBoardUpdate } = renderSidebar();
+    await sendMessage("Hi");
+    await screen.findByText("Hello!");
+    expect(onBoardUpdate).not.toHaveBeenCalled();
+  });
+
+  it("shows an error when the request fails", async () => {
+    const { api } = renderSidebar();
+    api.chatStatus = 500;
+    await sendMessage("Hi");
+    expect(
+      await screen.findByText("Something went wrong. Please try again.")
+    ).toBeInTheDocument();
+    expect(screen.queryByTestId("chat-assistant")).not.toBeInTheDocument();
+  });
+
+  it("sends a suggestion when clicked", async () => {
+    const { api } = renderSidebar();
+    await userEvent.click(
+      screen.getByRole("button", { name: "What is in progress right now?" })
+    );
+    expect(api.chatRequests[0].message).toBe("What is in progress right now?");
+    expect(
+      screen.queryByRole("button", { name: "What is in progress right now?" })
+    ).not.toBeInTheDocument();
+  });
+
+  it("can be hidden and shown again", async () => {
+    renderSidebar();
+    await userEvent.click(screen.getByRole("button", { name: "Hide" }));
+    expect(screen.queryByLabelText("Message")).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "AI Assistant" }));
+    expect(screen.getByLabelText("Message")).toBeInTheDocument();
+  });
+});

@@ -135,6 +135,23 @@ describe("KanbanBoard", () => {
     expect(api.board.columns[0].title).toBe("Abc");
   });
 
+  it("shows a board updated by the AI without saving it again", async () => {
+    const api = await renderBoard();
+    const board = structuredClone(initialData);
+    board.cards["card-1"].title = "Changed by AI";
+    board.columns[0].cardIds = ["card-2"];
+    board.columns[4].cardIds.push("card-1");
+    api.chatReply = { message: "Moved and renamed.", board };
+
+    await userEvent.type(screen.getByLabelText("Message"), "Do it");
+    await userEvent.click(screen.getByRole("button", { name: "Send" }));
+
+    const done = await screen.findByTestId("column-col-done");
+    expect(await within(done).findByText("Changed by AI")).toBeInTheDocument();
+    expect(within(getFirstColumn()).queryByText("Changed by AI")).not.toBeInTheDocument();
+    expect(api.saves).toHaveLength(0);
+  });
+
   it("calls onLogout from the Log out button", async () => {
     installFakeApi({ signedIn: true });
     const onLogout = vi.fn();

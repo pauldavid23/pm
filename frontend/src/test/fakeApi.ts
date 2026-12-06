@@ -1,3 +1,4 @@
+import type { ChatMessage, ChatReply } from "@/lib/api";
 import { initialData, type BoardData } from "@/lib/kanban";
 
 const json = (status: number, body: unknown) =>
@@ -12,6 +13,11 @@ export const installFakeApi = ({ signedIn = false, board = initialData } = {}) =
     signedIn,
     board: structuredClone(board) as BoardData,
     saves: [] as BoardData[],
+    chatRequests: [] as { message: string; history: ChatMessage[] }[],
+    chatReply: { message: "Hello!", board: null } as ChatReply,
+    chatStatus: 200,
+    // replace with an unresolved promise to hold the chat reply
+    chatGate: Promise.resolve(),
   };
 
   vi.stubGlobal(
@@ -40,6 +46,14 @@ export const installFakeApi = ({ signedIn = false, board = initialData } = {}) =
         api.board = JSON.parse(init!.body as string);
         api.saves.push(api.board);
         return json(200, api.board);
+      }
+      if (url === "/api/chat" && method === "POST") {
+        api.chatRequests.push(JSON.parse(init!.body as string));
+        await api.chatGate;
+        if (api.chatStatus === 200 && api.chatReply.board) {
+          api.board = api.chatReply.board;
+        }
+        return json(api.chatStatus, api.chatReply);
       }
       throw new Error(`Unexpected fetch: ${method} ${url}`);
     })

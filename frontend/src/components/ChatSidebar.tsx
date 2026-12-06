@@ -1,0 +1,173 @@
+"use client";
+
+import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import clsx from "clsx";
+import { sendChat, type ChatMessage } from "@/lib/api";
+import type { BoardData } from "@/lib/kanban";
+
+const SUGGESTIONS = [
+  "What is in progress right now?",
+  "Add a card to Backlog for user interviews",
+  "Move everything in Review to Done",
+];
+
+type ChatSidebarProps = {
+  onBoardUpdate: (board: BoardData) => void;
+};
+
+export const ChatSidebar = ({ onBoardUpdate }: ChatSidebarProps) => {
+  const [isOpen, setIsOpen] = useState(true);
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [input, setInput] = useState("");
+  const [isSending, setIsSending] = useState(false);
+  const [error, setError] = useState("");
+  const listRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const list = listRef.current;
+    if (list) {
+      list.scrollTop = list.scrollHeight;
+    }
+  }, [messages, isSending]);
+
+  const send = async (text: string) => {
+    const message = text.trim();
+    if (!message || isSending) {
+      return;
+    }
+    const history = messages;
+    setMessages([...history, { role: "user", content: message }]);
+    setInput("");
+    setError("");
+    setIsSending(true);
+    try {
+      const reply = await sendChat(message, history);
+      setMessages((prev) => [...prev, { role: "assistant", content: reply.message }]);
+      if (reply.board) {
+        onBoardUpdate(reply.board);
+      }
+    } catch {
+      setError("Something went wrong. Please try again.");
+    } finally {
+      setIsSending(false);
+    }
+  };
+
+  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    send(input);
+  };
+
+  const handleKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (event.key === "Enter" && !event.shiftKey) {
+      event.preventDefault();
+      send(input);
+    }
+  };
+
+  if (!isOpen) {
+    return (
+      <button
+        type="button"
+        onClick={() => setIsOpen(true)}
+        className="fixed bottom-6 right-6 z-10 flex items-center gap-2 rounded-full bg-[var(--secondary-purple)] px-5 py-3 text-xs font-semibold uppercase tracking-wide text-white shadow-[var(--shadow)] transition hover:brightness-110"
+      >
+        <span className="h-2 w-2 rounded-full bg-[var(--accent-yellow)]" />
+        AI Assistant
+      </button>
+    );
+  }
+
+  return (
+    <aside
+      aria-label="AI assistant"
+      className="sticky top-0 flex h-screen w-[380px] shrink-0 flex-col border-l border-[var(--stroke)] bg-white/90 backdrop-blur"
+    >
+      <header className="flex items-start justify-between gap-4 border-b border-[var(--stroke)] px-6 py-6">
+        <div>
+          <div className="h-1 w-10 rounded-full bg-[var(--accent-yellow)]" />
+          <h2 className="mt-3 font-display text-xl font-semibold text-[var(--navy-dark)]">
+            AI Assistant
+          </h2>
+          <p className="mt-1 text-sm text-[var(--gray-text)]">
+            Ask about your board or tell me what to change.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => setIsOpen(false)}
+          className="rounded-full border border-[var(--stroke)] px-3 py-1 text-xs font-semibold uppercase tracking-wide text-[var(--gray-text)] transition hover:text-[var(--navy-dark)]"
+        >
+          Hide
+        </button>
+      </header>
+
+      <div
+        ref={listRef}
+        role="log"
+        aria-live="polite"
+        className="flex flex-1 flex-col gap-3 overflow-y-auto px-6 py-6"
+      >
+        {messages.length === 0 && (
+          <div className="space-y-2">
+            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[var(--gray-text)]">
+              Try asking
+            </p>
+            {SUGGESTIONS.map((suggestion) => (
+              <button
+                key={suggestion}
+                type="button"
+                onClick={() => send(suggestion)}
+                className="block w-full rounded-2xl border border-[var(--stroke)] px-4 py-3 text-left text-sm text-[var(--navy-dark)] transition hover:border-[var(--primary-blue)]"
+              >
+                {suggestion}
+              </button>
+            ))}
+          </div>
+        )}
+        {messages.map((message, index) => (
+          <div
+            key={index}
+            data-testid={`chat-${message.role}`}
+            className={clsx(
+              "max-w-[85%] whitespace-pre-wrap rounded-2xl px-4 py-3 text-sm leading-6",
+              message.role === "user"
+                ? "self-end bg-[var(--primary-blue)] text-white"
+                : "self-start bg-[var(--surface)] text-[var(--navy-dark)]"
+            )}
+          >
+            {message.content}
+          </div>
+        ))}
+        {isSending && (
+          <div className="self-start animate-pulse rounded-2xl bg-[var(--surface)] px-4 py-3 text-sm text-[var(--gray-text)]">
+            Thinking...
+          </div>
+        )}
+        {error && <p className="text-sm font-medium text-red-600">{error}</p>}
+      </div>
+
+      <form onSubmit={handleSubmit} className="border-t border-[var(--stroke)] px-6 py-5">
+        <textarea
+          value={input}
+          onChange={(event) => setInput(event.target.value)}
+          onKeyDown={handleKeyDown}
+          aria-label="Message"
+          placeholder="Message the assistant..."
+          rows={3}
+          className="w-full resize-none rounded-xl border border-[var(--stroke)] bg-white px-3 py-2 text-sm text-[var(--navy-dark)] outline-none transition focus:border-[var(--primary-blue)]"
+        />
+        <div className="mt-3 flex items-center justify-between">
+          <span className="text-xs text-[var(--gray-text)]">Enter to send, Shift+Enter for a new line</span>
+          <button
+            type="submit"
+            disabled={isSending || !input.trim()}
+            className="rounded-full bg-[var(--secondary-purple)] px-5 py-2 text-xs font-semibold uppercase tracking-wide text-white transition hover:brightness-110 disabled:opacity-40"
+          >
+            Send
+          </button>
+        </div>
+      </form>
+    </aside>
+  );
+};

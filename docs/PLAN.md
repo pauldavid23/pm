@@ -128,10 +128,10 @@ Success: the AI reliably answers and can create, edit and move one or more cards
 
 ## Part 10: AI chat sidebar
 
-- [ ] `ChatSidebar` component: message list, input, send button (purple), loading indicator, collapsible
-- [ ] Sends `{ message, history }` to `/api/chat`; appends replies
-- [ ] When the response includes a board, update board state immediately
-- [ ] Styling consistent with the color scheme
+- [x] `ChatSidebar` component: message list, input, send button (purple), loading indicator, collapsible
+- [x] Sends `{ message, history }` to `/api/chat`; appends replies
+- [x] When the response includes a board, update board state immediately
+- [x] Styling consistent with the color scheme
 
 Tests:
 - Vitest: sending a message renders user and AI messages; a response with a board updates the displayed board (fetch mocked)

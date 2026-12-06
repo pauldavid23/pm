@@ -34,3 +34,22 @@ export const saveBoard = async (board: BoardData) => {
     body: JSON.stringify(board),
   });
 };
+
+export type ChatMessage = { role: "user" | "assistant"; content: string };
+
+export type ChatReply = { message: string; board: BoardData | null };
+
+export const sendChat = async (
+  message: string,
+  history: ChatMessage[]
+): Promise<ChatReply> => {
+  const response = await fetch("/api/chat", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ message, history }),
+  });
+  if (!response.ok) {
+    throw new Error(`Chat request failed: ${response.status}`);
+  }
+  return response.json();
+};

@@ -6,12 +6,13 @@ Next.js 16 (App Router) + React 19 + Tailwind CSS 4 single-board Kanban. Built a
 
 - `src/app/layout.tsx` - root layout, loads fonts (Space Grotesk display, Manrope body) and `globals.css`.
 - `src/app/page.tsx` - client page: checks `/api/me`, shows `LoginForm` when signed out, `KanbanBoard` when signed in.
-- `src/lib/api.ts` - backend calls (`getMe`, `login`, `logout`, `getBoard`, `saveBoard`).
+- `src/lib/api.ts` - backend calls (`getMe`, `login`, `logout`, `getBoard`, `saveBoard`, `sendChat`).
 - `src/app/globals.css` - Tailwind import and CSS variables for the color scheme (`--accent-yellow`, `--primary-blue`, `--secondary-purple`, `--navy-dark`, `--gray-text`, plus surface/stroke/shadow).
 - `src/lib/kanban.ts` - types (`Card`, `Column`, `BoardData`), `initialData` (5 columns, 8 cards; used by tests, the server owns the real default board), `moveCard` (pure reorder/move logic for drag and drop), `createId`.
 - `src/components/KanbanBoard.tsx` - client component owning board state. Loads the board on mount; every change goes through `update`, which sets state and queues a full-board `saveBoard` (saves run one at a time so they reach the server in order). Also handles drag (dnd-kit `DndContext`, `DragOverlay`), column rename, add, edit and delete card; header has a Log out button (`onLogout` prop).
+- `src/components/ChatSidebar.tsx` - collapsible AI chat panel on the right of the board. Keeps the conversation in state and sends it as `history` to `/api/chat`; when a reply includes a board it calls `onBoardUpdate` (the board sets state without re-saving, since the server already saved it).
 - `src/components/KanbanColumn.tsx` - droppable column with editable title input, sortable card list, `NewCardForm`.
-- `src/components/KanbanCard.tsx` - sortable card with Edit (inline title/details form; drag disabled while editing) and Remove buttons.
+- `src/components/KanbanCard.tsx` - sortable card; Edit (inline title/details form; drag disabled while editing) and Remove buttons sit in a row under the text.
 - `src/components/KanbanCardPreview.tsx` - card rendered in the drag overlay.
 - `src/components/LoginForm.tsx` - username/password form; shows an error on bad credentials.
 - `src/components/NewCardForm.tsx` - toggleable add-card form (title required, details optional).
@@ -26,9 +27,9 @@ Column order is the array order; card order within a column is `cardIds` order.
 
 ## Tests
 
-- Unit (Vitest + Testing Library, jsdom): `src/**/*.test.ts(x)`; run `npm test`. `src/test/fakeApi.ts` installs an in-memory fake of the backend as global `fetch`.
+- Unit (Vitest + Testing Library, jsdom): `src/**/*.test.ts(x)`; run `npm test`. `src/test/fakeApi.ts` installs an in-memory fake of the backend as global `fetch` (set `chatReply`, `chatStatus`, `chatGate` to control `/api/chat`).
 - E2E (Playwright, Chromium): `tests/*.spec.ts`; run `npm run test:e2e` against the running container (http://localhost:8000; override with `BASE_URL`). Start it first with `scripts/start`.
 - Cards have `role="button"` from dnd-kit and an accessible name that includes their child button labels, so in Playwright use `exact: true` when locating buttons by name (Testing Library string names are already exact).
 - Next.js renders an empty `role="alert"` route announcer, so locate error messages by text, not by the alert role.
-- E2E tests sign in via `tests/helpers.ts`, which also resets the user's saved board to the default (so running E2E wipes the live board). Tests run with one worker since they share that board.
+- E2E tests sign in via `tests/helpers.ts`, which also resets the user's saved board to the default (so running E2E wipes the live board). Tests run with one worker since they share that board. `tests/chat.spec.ts` includes one test that calls the real AI.
 
