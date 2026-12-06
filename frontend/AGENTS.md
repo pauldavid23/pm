@@ -14,7 +14,7 @@ Next.js 16 (App Router) + React 19 + Tailwind CSS 4 single-board Kanban. Built a
 - `src/components/KanbanColumn.tsx` - droppable column with editable title input, sortable card list, `NewCardForm`.
 - `src/components/KanbanCard.tsx` - sortable card; Edit (inline title/details form; drag disabled while editing) and Remove buttons sit in a row under the text.
 - `src/components/KanbanCardPreview.tsx` - card rendered in the drag overlay.
-- `src/components/LoginForm.tsx` - username/password form; shows an error on bad credentials.
+- `src/components/LoginForm.tsx` - username/password form, prefilled with the test account (`user` / `password`) since the app is for testing only; shows an error on bad credentials.
 - `src/components/NewCardForm.tsx` - toggleable add-card form (title required, details optional).
 
 ## Data shape

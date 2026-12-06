@@ -7,6 +7,14 @@ test("shows the login form when signed out", async ({ page }) => {
   await expect(page.locator('[data-testid^="column-"]')).toHaveCount(0);
 });
 
+test("signs in with one click using the prefilled credentials", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByLabel("Username")).toHaveValue("user");
+  await expect(page.getByLabel("Password")).toHaveValue("password");
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.locator('[data-testid^="column-"]')).toHaveCount(5);
+});
+
 test("rejects wrong credentials", async ({ page }) => {
   await signIn(page, "wrong");
   await expect(page.getByText("Invalid username or password")).toBeVisible();

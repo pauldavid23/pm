@@ -10,8 +10,12 @@ beforeEach(() => {
 });
 
 const signIn = async (username: string, password: string) => {
-  await userEvent.type(await screen.findByLabelText("Username"), username);
-  await userEvent.type(screen.getByLabelText("Password"), password);
+  const usernameInput = await screen.findByLabelText("Username");
+  const passwordInput = screen.getByLabelText("Password");
+  await userEvent.clear(usernameInput);
+  await userEvent.type(usernameInput, username);
+  await userEvent.clear(passwordInput);
+  await userEvent.type(passwordInput, password);
   await userEvent.click(screen.getByRole("button", { name: "Sign in" }));
 };
 
@@ -20,6 +24,15 @@ describe("Home", () => {
     render(<Home />);
     expect(await screen.findByRole("button", { name: "Sign in" })).toBeInTheDocument();
     expect(screen.queryByTestId(/column-/)).not.toBeInTheDocument();
+  });
+
+  it("prefills the test credentials so one click signs in", async () => {
+    render(<Home />);
+    expect(await screen.findByLabelText("Username")).toHaveValue("user");
+    expect(screen.getByLabelText("Password")).toHaveValue("password");
+
+    await userEvent.click(screen.getByRole("button", { name: "Sign in" }));
+    expect(await screen.findAllByTestId(/column-/)).toHaveLength(5);
   });
 
   it("shows the board when already signed in", async () => {

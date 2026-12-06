@@ -8,8 +8,9 @@ type LoginFormProps = {
 };
 
 export const LoginForm = ({ onLogin }: LoginFormProps) => {
-  const [username, setUsername] = useState("");
-  const [password, setPassword] = useState("");
+  // Prefilled with the test account: this app is only used for testing
+  const [username, setUsername] = useState("user");
+  const [password, setPassword] = useState("password");
   const [error, setError] = useState("");
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
