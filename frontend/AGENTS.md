@@ -28,8 +28,8 @@ Column order is the array order; card order within a column is `cardIds` order.
 ## Tests
 
 - Unit (Vitest + Testing Library, jsdom): `src/**/*.test.ts(x)`; run `npm test`. `src/test/fakeApi.ts` installs an in-memory fake of the backend as global `fetch` (set `chatReply`, `chatStatus`, `chatGate` to control `/api/chat`).
-- E2E (Playwright, Chromium): `tests/*.spec.ts`; run `npm run test:e2e` against the running container (http://localhost:8000; override with `BASE_URL`). Start it first with `scripts/start`.
+- E2E (Playwright, Chromium): `tests/*.spec.ts`; run with `scripts/test-e2e.sh` / `scripts	est-e2e.ps1`, which start a separate test copy of the app (compose project `pm-test`, port 8001, own database volume), run Playwright against it, then remove it. Extra arguments go to Playwright. Default `baseURL` is port 8001, so never point `BASE_URL` at the real app on 8000.
 - Cards have `role="button"` from dnd-kit and an accessible name that includes their child button labels, so in Playwright use `exact: true` when locating buttons by name (Testing Library string names are already exact).
 - Next.js renders an empty `role="alert"` route announcer, so locate error messages by text, not by the alert role.
-- E2E tests sign in via `tests/helpers.ts`, which also resets the user's saved board to the default (so running E2E wipes the live board). Tests run with one worker since they share that board. `tests/chat.spec.ts` includes one test that calls the real AI.
+- E2E tests sign in via `tests/helpers.ts`, which also resets the user's saved board to the default (fine on the test copy). Tests run with one worker since they share that board. `tests/chat.spec.ts` includes one test that calls the real AI.
 
