@@ -48,9 +48,11 @@ test("chat reply with a board update refreshes the board (mocked AI)", async ({ 
 test("assistant starts closed and can be hidden again", async ({ page }) => {
   const widget = page.getByRole("complementary", { name: "AI assistant" });
   await expect(widget).toHaveCount(0);
+  await expect(page.getByTestId("chat-unread")).toHaveText("1");
   await openAssistant(page);
   await widget.getByRole("button", { name: "Hide" }).click();
   await expect(widget).toHaveCount(0);
+  await expect(page.getByTestId("chat-unread")).toHaveCount(0);
 });
 
 test("real AI creates a card that persists", async ({ page }) => {

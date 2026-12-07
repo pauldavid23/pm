@@ -5,6 +5,9 @@ import clsx from "clsx";
 import { sendChat, type ChatMessage } from "@/lib/api";
 import type { BoardData } from "@/lib/kanban";
 
+// Shown as the one unread message; not part of the history sent to the AI
+const GREETING = "Hi, how may I help you?";
+
 const SUGGESTIONS = [
   "What is in progress right now?",
   "Add a card to Backlog for user interviews",
@@ -17,6 +20,7 @@ type ChatWidgetProps = {
 
 export const ChatWidget = ({ onBoardUpdate }: ChatWidgetProps) => {
   const [isOpen, setIsOpen] = useState(false);
+  const [isUnread, setIsUnread] = useState(true);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState("");
   const [isSending, setIsSending] = useState(false);
@@ -69,11 +73,23 @@ export const ChatWidget = ({ onBoardUpdate }: ChatWidgetProps) => {
     return (
       <button
         type="button"
-        onClick={() => setIsOpen(true)}
+        onClick={() => {
+          setIsOpen(true);
+          setIsUnread(false);
+        }}
+        aria-label={isUnread ? "AI Assistant, 1 unread message" : "AI Assistant"}
         className="fixed bottom-6 right-6 z-30 flex items-center gap-2 rounded-full bg-[var(--secondary-purple)] px-5 py-3 text-xs font-semibold uppercase tracking-wide text-white shadow-[var(--shadow)] transition hover:brightness-110"
       >
         <span className="h-2 w-2 rounded-full bg-[var(--accent-yellow)]" />
         AI Assistant
+        {isUnread && (
+          <span
+            data-testid="chat-unread"
+            className="absolute -right-1 -top-2 flex h-6 w-6 items-center justify-center rounded-full border-2 border-white bg-red-600 text-xs font-bold text-white"
+          >
+            1
+          </span>
+        )}
       </button>
     );
   }
@@ -108,6 +124,9 @@ export const ChatWidget = ({ onBoardUpdate }: ChatWidgetProps) => {
         aria-live="polite"
         className="flex flex-1 flex-col gap-3 overflow-y-auto px-5 py-4"
       >
+        <div className="max-w-[85%] self-start rounded-2xl bg-[var(--surface)] px-4 py-3 text-sm leading-6 text-[var(--navy-dark)]">
+          {GREETING}
+        </div>
         {messages.length === 0 && (
           <div className="space-y-2">
             <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[var(--gray-text)]">

@@ -5,7 +5,7 @@ import { initialData } from "@/lib/kanban";
 import { installFakeApi } from "@/test/fakeApi";
 
 const openAssistant = () =>
-  userEvent.click(screen.getByRole("button", { name: "AI Assistant" }));
+  userEvent.click(screen.getByRole("button", { name: /^AI Assistant/ }));
 
 const renderWidget = async () => {
   const api = installFakeApi({ signedIn: true });
@@ -132,6 +132,22 @@ describe("ChatWidget", () => {
     expect(screen.queryByLabelText("Message")).not.toBeInTheDocument();
     await openAssistant();
     expect(screen.getByLabelText("Message")).toBeInTheDocument();
+  });
+
+  it("shows an unread badge until the chat is first opened", async () => {
+    installFakeApi({ signedIn: true });
+    render(<ChatWidget onBoardUpdate={vi.fn()} />);
+    expect(screen.getByTestId("chat-unread")).toHaveTextContent("1");
+    expect(
+      screen.getByRole("button", { name: "AI Assistant, 1 unread message" })
+    ).toBeInTheDocument();
+
+    await openAssistant();
+    expect(screen.getByText("Hi, how may I help you?")).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Hide" }));
+    expect(screen.getByRole("button", { name: "AI Assistant" })).toBeInTheDocument();
+    expect(screen.queryByTestId("chat-unread")).not.toBeInTheDocument();
   });
 
   it("keeps the conversation when hidden and reopened", async () => {
