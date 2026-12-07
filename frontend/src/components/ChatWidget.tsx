@@ -102,7 +102,7 @@ export const ChatWidget = ({ onBoardUpdate }: ChatWidgetProps) => {
         aria-label={isUnread ? "AI Assistant, 1 unread message" : "AI Assistant"}
         className="fixed bottom-6 right-6 z-30 flex items-center gap-2 rounded-full bg-[var(--secondary-purple)] px-5 py-3 text-xs font-semibold uppercase tracking-wide text-white shadow-[var(--shadow)] transition hover:brightness-110"
       >
-        <span className="h-2 w-2 rounded-full bg-[var(--accent-yellow)]" />
+        <span className="chat-blink h-2 w-2 rounded-full bg-[var(--accent-yellow)]" />
         AI Assistant
         {isUnread && (
           <span

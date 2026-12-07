@@ -48,3 +48,14 @@ body {
     transform: translateY(-6px);
   }
 }
+
+/* Blinking dot on the AI Assistant button */
+.chat-blink {
+  animation: chat-blink 1.2s ease-in-out infinite;
+}
+
+@keyframes chat-blink {
+  50% {
+    opacity: 0.1;
+  }
+}
