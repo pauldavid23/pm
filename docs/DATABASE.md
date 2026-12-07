@@ -6,6 +6,7 @@ SQLite via Python's stdlib `sqlite3`, no ORM. Schema: `docs/schema.json`.
 
 - File: `/app/data/app.db` inside the container, on the `data` Docker volume, so it survives restarts and rebuilds. Set by `DB_PATH` in `app/db.py`; tests point it at a temp file.
 - On startup the app opens the file (SQLite creates it if missing), enables `PRAGMA foreign_keys = ON`, and runs `CREATE TABLE IF NOT EXISTS` for every table.
+- Daily reset (public demo only): with `RESET_DAILY=true`, the first board load of each UTC day puts the default board back. The day of the last reset is stored in the file's `PRAGMA user_version`. Off by default, so a local board is never reset.
 - Resetting all data: `docker compose down -v` (removes the volume).
 
 ## Tables

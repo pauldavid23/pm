@@ -32,6 +32,7 @@ az containerapp update -n kanban-ai -g rg-mywebsite --image pauldavidgelario.azu
 
 - The OpenRouter key is the container app secret `openrouter-key`.
 - The database is on the Azure Files share `kanban-ai-data` (storage account `pauldavidgelariokanban`), mounted at `/app/data` with `nobrl`, which SQLite needs on this kind of share.
+- `RESET_DAILY=true` is set there, so the shared demo board goes back to the default cards once a day (from 00:00 UTC, 8:00 AM in Manila). It is off locally.
 - Keep max replicas at 1: sessions are in memory and SQLite has a single writer. It scales to zero when idle, so the first visit takes 30 seconds or more.
 
 Plan and design notes are in `docs/`.

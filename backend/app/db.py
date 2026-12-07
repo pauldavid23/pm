@@ -1,11 +1,16 @@
+import os
 import sqlite3
 from contextlib import closing
+from datetime import UTC, date, datetime
 from pathlib import Path
 
 from app.auth import USERNAME
 from app.models import Board
 
 DB_PATH = Path(__file__).resolve().parent.parent / "data" / "app.db"
+
+# Only set on the public demo: put the default board back on the first load of each day (UTC)
+RESET_DAILY = os.environ.get("RESET_DAILY") == "true"
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS users (
@@ -107,9 +112,25 @@ def _board_id(conn: sqlite3.Connection, username: str) -> int:
     return board_id
 
 
+def today() -> date:
+    return datetime.now(UTC).date()
+
+
+def _reset_if_new_day(conn: sqlite3.Connection) -> None:
+    """The day of the last reset is kept in the database file as SQLite's user_version."""
+    day = today().toordinal()
+    if conn.execute("PRAGMA user_version").fetchone()[0] == day:
+        return
+    for row in conn.execute("SELECT id FROM boards").fetchall():
+        _write_board(conn, row["id"], DEFAULT_BOARD)
+    conn.execute(f"PRAGMA user_version = {day}")
+
+
 def get_board(username: str) -> Board:
     with closing(connect()) as conn, conn:
         board_id = _board_id(conn, username)
+        if RESET_DAILY:
+            _reset_if_new_day(conn)
         columns = conn.execute(
             "SELECT id, title FROM board_columns WHERE board_id = ? ORDER BY position", (board_id,)
         ).fetchall()
