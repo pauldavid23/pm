@@ -45,6 +45,21 @@ test("chat reply with a board update refreshes the board (mocked AI)", async ({ 
   expect(request).toEqual({ message: "Add a card to Review", history: [] });
 });
 
+test("unread badge stays away after a refresh and returns on sign in", async ({ page }) => {
+  const badge = page.getByTestId("chat-unread");
+  await page.reload();
+  await expect(badge).toHaveText("1"); // not opened yet
+
+  await openAssistant(page);
+  await page.reload();
+  await expect(page.getByRole("button", { name: "AI Assistant" })).toBeVisible();
+  await expect(badge).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Log out" }).click();
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(badge).toHaveText("1");
+});
+
 test("assistant starts closed and can be hidden again", async ({ page }) => {
   const widget = page.getByRole("complementary", { name: "AI assistant" });
   await expect(widget).toHaveCount(0);

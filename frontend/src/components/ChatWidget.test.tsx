@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { ChatWidget } from "@/components/ChatWidget";
 import { initialData } from "@/lib/kanban";
@@ -115,15 +115,32 @@ describe("ChatWidget", () => {
     expect(screen.queryByTestId("chat-assistant")).not.toBeInTheDocument();
   });
 
-  it("sends a suggestion when clicked", async () => {
+  it("sends a clicked suggestion and brings the suggestions back after the reply", async () => {
     const { api } = await renderWidget();
-    await userEvent.click(
-      screen.getByRole("button", { name: "What is in progress right now?" })
-    );
-    expect(api.chatRequests[0].message).toBe("What is in progress right now?");
+    let release = () => {};
+    api.chatGate = new Promise<void>((resolve) => (release = resolve));
+    const question = { name: "What is in progress right now?" };
+    await userEvent.click(screen.getByRole("button", question));
+    expect(api.chatRequests[0].message).toBe(question.name);
+    expect(screen.queryByText("Try asking")).not.toBeInTheDocument();
+
+    release();
+    const reply = await screen.findByTestId("chat-assistant");
+    const suggestion = await screen.findByRole("button", question);
     expect(
-      screen.queryByRole("button", { name: "What is in progress right now?" })
-    ).not.toBeInTheDocument();
+      reply.compareDocumentPosition(suggestion) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+
+    await userEvent.click(suggestion);
+    expect(api.chatRequests).toHaveLength(2);
+  });
+
+  it("stays read after a page refresh", async () => {
+    await renderWidget();
+    cleanup();
+    render(<ChatWidget onBoardUpdate={vi.fn()} />);
+    expect(screen.getByRole("button", { name: "AI Assistant" })).toBeInTheDocument();
+    expect(screen.queryByTestId("chat-unread")).not.toBeInTheDocument();
   });
 
   it("starts closed and opens from the AI Assistant button", async () => {

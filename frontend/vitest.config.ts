@@ -6,6 +6,8 @@ export default defineConfig({
   plugins: [react()],
   test: {
     environment: "jsdom",
+    // Node has its own localStorage global, which hides the jsdom one
+    poolOptions: { forks: { execArgv: ["--no-experimental-webstorage"] } },
     setupFiles: ["./src/test/setup.ts"],
     globals: true,
     coverage: {

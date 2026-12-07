@@ -8,6 +8,9 @@ import type { BoardData } from "@/lib/kanban";
 // Shown as the one unread message; not part of the history sent to the AI
 const GREETING = "Hi, how may I help you?";
 
+// Set in localStorage once the chat has been opened; cleared on sign in
+export const CHAT_READ_KEY = "chat-read";
+
 const SUGGESTIONS = [
   "What is in progress right now?",
   "Add a card to Backlog for user interviews",
@@ -20,7 +23,7 @@ type ChatWidgetProps = {
 
 export const ChatWidget = ({ onBoardUpdate }: ChatWidgetProps) => {
   const [isOpen, setIsOpen] = useState(false);
-  const [isUnread, setIsUnread] = useState(true);
+  const [isUnread, setIsUnread] = useState(() => !localStorage.getItem(CHAT_READ_KEY));
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState("");
   const [isSending, setIsSending] = useState(false);
@@ -32,7 +35,7 @@ export const ChatWidget = ({ onBoardUpdate }: ChatWidgetProps) => {
     if (list) {
       list.scrollTop = list.scrollHeight;
     }
-  }, [messages, isSending]);
+  }, [messages, isSending, isOpen]);
 
   const send = async (text: string) => {
     const message = text.trim();
@@ -76,6 +79,7 @@ export const ChatWidget = ({ onBoardUpdate }: ChatWidgetProps) => {
         onClick={() => {
           setIsOpen(true);
           setIsUnread(false);
+          localStorage.setItem(CHAT_READ_KEY, "true");
         }}
         aria-label={isUnread ? "AI Assistant, 1 unread message" : "AI Assistant"}
         className="fixed bottom-6 right-6 z-30 flex items-center gap-2 rounded-full bg-[var(--secondary-purple)] px-5 py-3 text-xs font-semibold uppercase tracking-wide text-white shadow-[var(--shadow)] transition hover:brightness-110"
@@ -127,23 +131,6 @@ export const ChatWidget = ({ onBoardUpdate }: ChatWidgetProps) => {
         <div className="max-w-[85%] self-start rounded-2xl bg-[var(--surface)] px-4 py-3 text-sm leading-6 text-[var(--navy-dark)]">
           {GREETING}
         </div>
-        {messages.length === 0 && (
-          <div className="space-y-2">
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[var(--gray-text)]">
-              Try asking
-            </p>
-            {SUGGESTIONS.map((suggestion) => (
-              <button
-                key={suggestion}
-                type="button"
-                onClick={() => send(suggestion)}
-                className="block w-full rounded-2xl border border-[var(--stroke)] px-4 py-3 text-left text-sm text-[var(--navy-dark)] transition hover:border-[var(--primary-blue)]"
-              >
-                {suggestion}
-              </button>
-            ))}
-          </div>
-        )}
         {messages.map((message, index) => (
           <div
             key={index}
@@ -164,6 +151,23 @@ export const ChatWidget = ({ onBoardUpdate }: ChatWidgetProps) => {
           </div>
         )}
         {error && <p className="text-sm font-medium text-red-600">{error}</p>}
+        {!isSending && (
+          <div className="flex flex-wrap gap-2">
+            <p className="w-full text-xs font-semibold uppercase tracking-[0.2em] text-[var(--gray-text)]">
+              Try asking
+            </p>
+            {SUGGESTIONS.map((suggestion) => (
+              <button
+                key={suggestion}
+                type="button"
+                onClick={() => send(suggestion)}
+                className="rounded-full border border-[var(--stroke)] px-3 py-1.5 text-left text-xs text-[var(--navy-dark)] transition hover:border-[var(--primary-blue)]"
+              >
+                {suggestion}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
       <form onSubmit={handleSubmit} className="border-t border-[var(--stroke)] px-5 py-4">
