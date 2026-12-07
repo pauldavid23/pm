@@ -13,8 +13,8 @@ export const CHAT_READ_KEY = "chat-read";
 
 const SUGGESTIONS = [
   "What is in progress right now?",
-  "Add a card to Backlog for user interviews",
-  "Move everything in Review to Done",
+  "Add a card for user interviews",
+  "What should I work on next?",
 ];
 
 type ChatWidgetProps = {
@@ -28,14 +28,30 @@ export const ChatWidget = ({ onBoardUpdate }: ChatWidgetProps) => {
   const [input, setInput] = useState("");
   const [isSending, setIsSending] = useState(false);
   const [error, setError] = useState("");
+  // Characters of the latest reply shown so far; null when it is fully shown
+  const [typedLength, setTypedLength] = useState<number | null>(null);
+  const replyLength = messages.at(-1)?.content.length ?? 0;
   const listRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (typedLength === null) {
+      return;
+    }
+    // Longer replies type faster, so none takes more than a few seconds
+    const step = Math.max(2, Math.ceil(replyLength / 150));
+    const timer = setTimeout(
+      () => setTypedLength(typedLength < replyLength ? typedLength + step : null),
+      20
+    );
+    return () => clearTimeout(timer);
+  }, [typedLength, replyLength]);
 
   useEffect(() => {
     const list = listRef.current;
     if (list) {
       list.scrollTop = list.scrollHeight;
     }
-  }, [messages, isSending, isOpen]);
+  }, [messages, isSending, isOpen, typedLength]);
 
   const send = async (text: string) => {
     const message = text.trim();
@@ -46,10 +62,12 @@ export const ChatWidget = ({ onBoardUpdate }: ChatWidgetProps) => {
     setMessages([...history, { role: "user", content: message }]);
     setInput("");
     setError("");
+    setTypedLength(null);
     setIsSending(true);
     try {
       const reply = await sendChat(message, history);
       setMessages((prev) => [...prev, { role: "assistant", content: reply.message }]);
+      setTypedLength(1);
       if (reply.board) {
         onBoardUpdate(reply.board);
       }
@@ -126,6 +144,7 @@ export const ChatWidget = ({ onBoardUpdate }: ChatWidgetProps) => {
         ref={listRef}
         role="log"
         aria-live="polite"
+        aria-busy={typedLength !== null}
         className="flex flex-1 flex-col gap-3 overflow-y-auto px-5 py-4"
       >
         <div className="max-w-[85%] self-start rounded-2xl bg-[var(--surface)] px-4 py-3 text-sm leading-6 text-[var(--navy-dark)]">
@@ -142,16 +161,28 @@ export const ChatWidget = ({ onBoardUpdate }: ChatWidgetProps) => {
                 : "self-start bg-[var(--surface)] text-[var(--navy-dark)]"
             )}
           >
-            {message.content}
+            {typedLength !== null && index === messages.length - 1
+              ? message.content.slice(0, typedLength)
+              : message.content}
           </div>
         ))}
         {isSending && (
-          <div className="self-start animate-pulse rounded-2xl bg-[var(--surface)] px-4 py-3 text-sm text-[var(--gray-text)]">
-            Thinking...
+          <div
+            role="status"
+            aria-label="Thinking"
+            className="flex gap-1.5 self-start rounded-2xl bg-[var(--surface)] px-4 py-4"
+          >
+            {[0, 150, 300].map((delay) => (
+              <span
+                key={delay}
+                className="chat-dot h-2 w-2 rounded-full bg-[var(--gray-text)]"
+                style={{ animationDelay: `${delay}ms` }}
+              />
+            ))}
           </div>
         )}
         {error && <p className="text-sm font-medium text-red-600">{error}</p>}
-        {!isSending && (
+        {!isSending && typedLength === null && (
           <div className="flex flex-wrap gap-2">
             <p className="w-full text-xs font-semibold uppercase tracking-[0.2em] text-[var(--gray-text)]">
               Try asking

@@ -27,9 +27,7 @@ describe("ChatWidget", () => {
     await sendMessage("How many cards?");
 
     expect(screen.getByTestId("chat-user")).toHaveTextContent("How many cards?");
-    expect(await screen.findByTestId("chat-assistant")).toHaveTextContent(
-      "You have 8 cards."
-    );
+    expect(await screen.findByText("You have 8 cards.")).toBeInTheDocument();
     expect(screen.getByLabelText("Message")).toHaveValue("");
     expect(api.chatRequests).toEqual([{ message: "How many cards?", history: [] }]);
   });
@@ -77,14 +75,30 @@ describe("ChatWidget", () => {
     api.chatGate = new Promise<void>((resolve) => (release = resolve));
     await sendMessage("Slow question");
 
-    expect(screen.getByText("Thinking...")).toBeInTheDocument();
+    expect(screen.getByRole("status", { name: "Thinking" })).toBeInTheDocument();
     await userEvent.type(screen.getByLabelText("Message"), "Another");
     expect(screen.getByRole("button", { name: "Send" })).toBeDisabled();
 
     release();
     expect(await screen.findByTestId("chat-assistant")).toBeInTheDocument();
-    expect(screen.queryByText("Thinking...")).not.toBeInTheDocument();
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
     expect(api.chatRequests).toHaveLength(1);
+  });
+
+  it("types the reply out gradually, then shows the suggestions", async () => {
+    const { api } = await renderWidget();
+    const message = "This reply is long enough to take a moment to type out.";
+    api.chatReply = { message, board: null };
+    await sendMessage("Hi");
+
+    const reply = await screen.findByTestId("chat-assistant");
+    const partial = reply.textContent!;
+    expect(partial.length).toBeLessThan(message.length);
+    expect(message.startsWith(partial)).toBe(true);
+    expect(screen.queryByText("Try asking")).not.toBeInTheDocument();
+
+    expect(await screen.findByText("Try asking", {}, { timeout: 4000 })).toBeInTheDocument();
+    expect(reply).toHaveTextContent(message);
   });
 
   it("passes an updated board to onBoardUpdate", async () => {

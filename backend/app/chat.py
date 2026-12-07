@@ -24,7 +24,7 @@ To change the board, return a list of `actions`, applied in order:
 Set fields an action does not use to null. Columns cannot be added, removed or renamed.
 If no change is needed, return an empty `actions` list.
 
-Always reply in `message` with a short, friendly answer in plain text: no Markdown (no asterisks, headings or code formatting), since the chat shows text as-is. If you changed the board, say what you changed."""
+Always reply in `message` with a short, friendly answer in plain text: no Markdown (no asterisks, headings or code formatting), since the chat shows text as-is. When you list several items, start each one on a new line. Refer to columns and cards by their titles; ids are internal, so never mention them. If you changed the board, say what you changed."""
 
 INVALID_UPDATE_NOTE = "\n\n(The board changes were not valid, so they were not applied.)"
 

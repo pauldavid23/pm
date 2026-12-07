@@ -77,7 +77,7 @@ test("real AI creates a card that persists", async ({ page }) => {
     .fill("Add a card titled 'E2E AI card' to the Review column.");
   await sidebar.getByRole("button", { name: "Send" }).click();
 
-  await expect(sidebar.getByText("Thinking...")).toBeVisible();
+  await expect(sidebar.getByRole("status", { name: "Thinking" })).toBeVisible();
   const review = page.getByTestId("column-col-review");
   await expect(review.getByText("E2E AI card")).toBeVisible({ timeout: 60_000 });
   await expect(sidebar.getByTestId("chat-assistant")).toBeVisible();

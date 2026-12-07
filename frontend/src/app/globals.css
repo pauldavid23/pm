@@ -32,3 +32,19 @@ body {
 .font-display {
   font-family: var(--font-display), "Segoe UI", sans-serif;
 }
+
+/* Bouncing dots while the AI assistant is thinking */
+.chat-dot {
+  animation: chat-dot 1.2s ease-in-out infinite;
+}
+
+@keyframes chat-dot {
+  0%,
+  60%,
+  100% {
+    transform: translateY(0);
+  }
+  30% {
+    transform: translateY(-6px);
+  }
+}
